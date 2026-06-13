@@ -11,16 +11,18 @@ public class Main {
             if(command.equals("exit")){
                 break;
             }
-            else if(command.contains("echo")){
-                System.out.println(command.substring(5));
-                continue;
-            }
+            
             else if(command.contains("type")){
                 String cmd = command.substring(5);
                 if(cmd.equals("echo") || cmd.equals("exit")){
-                    System.out.println(cmd + "is a shell builtin");
+                    System.out.println(cmd + " is a shell builtin");
                     continue;
                 }
+            }
+
+            else if(command.contains("echo")){
+                System.out.println(command.substring(5));
+                continue;
             }
 
 
