@@ -14,6 +14,7 @@ public class Main {
             
             else if(command.contains("type")){
                 String cmd = command.substring(5);
+                command = cmd;
                 if(cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type")){
                     System.out.println(cmd + " is a shell builtin");
                     continue;
