@@ -8,6 +8,9 @@ public class Main {
         while(true){
             System.out.print("$ ");
             String command = s.next();
+            if(command.equals("exit")){
+                break;
+            }
             System.out.println(command + ": command not found");
         }
     }
