@@ -24,7 +24,7 @@ public class Main {
             else if(command.startsWith("type")){
                 String cmd = command.substring(5);
                 boolean flag = true;
-                if(cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type")){
+                if(cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type") || cmd.equals("pwd")){
                     System.out.println(cmd + " is a shell builtin");
                     flag = false;
                 }
@@ -49,6 +49,12 @@ public class Main {
 
                 continue;
 
+            }
+
+            else if(command.contains("pwd")){
+                File file = new File(".");
+                System.out.println(file.getCanonicalPath());
+                continue;
             }
 
             else { 
