@@ -1,4 +1,5 @@
 import java.util.Scanner;
+import java.io.File;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -9,15 +10,34 @@ public class Main {
             System.out.print("$ ");
             String command = s.nextLine();
             if(command.equals("exit")){
-                break;
+                System.exit(0);
             }
             
             else if(command.contains("type")){
                 String cmd = command.substring(5);
+                boolean flag = true;
                 if(cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type")){
                     System.out.println(cmd + " is a shell builtin");
+                    flag = false;
                 }
-                else{
+                else {
+                    String path = System.getenv("PATH");
+
+                    String[] dirs = path.split(":");
+
+                    for(String dir : dirs){
+                        File file = new File(dir, cmd);
+
+                        if(file.exists() && file.canExecute()){
+                            System.out.println(cmd + " is " +file.getAbsolutePath());
+                            flag = false;
+                            break;
+                        }
+                    }
+
+                }
+
+                if(flag){
                     System.out.println(cmd + ": not found");
                 }
 
