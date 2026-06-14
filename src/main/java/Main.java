@@ -9,11 +9,19 @@ public class Main {
         while(true){
             System.out.print("$ ");
             String command = s.nextLine();
+            String path = System.getenv("PATH");
+            String[] dirs = path.split(":");
+
             if(command.equals("exit")){
                 System.exit(0);
             }
+
+            else if(command.startsWith("echo")){
+                System.out.println(command.substring(5));
+                continue;
+            }
             
-            else if(command.contains("type")){
+            else if(command.startsWith("type")){
                 String cmd = command.substring(5);
                 boolean flag = true;
                 if(cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type")){
@@ -21,9 +29,7 @@ public class Main {
                     flag = false;
                 }
                 else {
-                    String path = System.getenv("PATH");
-
-                    String[] dirs = path.split(":");
+                    
 
                     for(String dir : dirs){
                         File file = new File(dir, cmd);
@@ -45,10 +51,26 @@ public class Main {
 
             }
 
-            else if(command.contains("echo")){
-                System.out.println(command.substring(5));
-                continue;
+            else { 
+                String[] cmds = command.split(" ");
+                boolean flag = false;
+
+                for(String dir : dirs){
+                    File file = new File (dir, cmds[0]);
+
+                    if(file.exists() && file.canExecute()){
+                        ProcessBuilder pb = new ProcessBuilder(cmds);
+                        pb.inheritIO();
+
+                        Process process = pb.start();
+                        process.waitFor();
+                        flag = true;
+                        break;
+                    }
+                }
+                if(flag) continue;
             }
+            
 
 
             System.out.println(command + ": command not found");
