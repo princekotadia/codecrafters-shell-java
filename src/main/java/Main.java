@@ -66,6 +66,10 @@ public class Main {
                 if(cmd.startsWith(".")){
                     file = new File(curWorkDirec, cmd);
                 }
+                else if(cmd.startsWith("~")){
+                    curWorkDirec = "/home/user";
+                    continue;
+                }
                 else{
                     file = new File(cmd);
                 }
