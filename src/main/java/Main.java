@@ -10,11 +10,11 @@ public class Main {
         boolean qt = false;
         for (char ch : command.toCharArray()) {
             if(qt){
-                if(ch == '"'){
-                    qt = false;
-                    continue;
-                }
-                else if(ch == '\''){
+                if(ch == '\'' || ch == '"'){
+                    if(ch == '\'' && command.contains("\"")){
+                        curArg.append(ch);
+                        continue;
+                    }
                     qt = false;
                 }
                 else{
