@@ -67,7 +67,7 @@ public class Main {
                     file = new File(curWorkDirec, cmd);
                 }
                 else if(cmd.startsWith("~")){
-                    curWorkDirec = "/home/user";
+                    curWorkDirec = System.getenv("HOME");
                     continue;
                 }
                 else{
