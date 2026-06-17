@@ -8,23 +8,21 @@ public class Main {
         StringBuilder curArg = new StringBuilder();
         ArrayList<String> argList = new ArrayList<>();
         boolean qt = false;
+        boolean dqt = false;
         boolean backsl = false;
         for (char ch : command.toCharArray()) {
-            
-
             if(backsl){
                 curArg.append(ch);
                 backsl = false;
                 continue;
             }
 
-            if(qt){
-                if(ch == '\'' || ch == '"'){
-                    if(ch == '\'' && command.contains("\"")){
-                        curArg.append(ch);
-                        continue;
-                    }
+            if(qt || dqt){
+                if(ch == '\'' && qt){
                     qt = false;
+                }
+                else if(ch == '"' && dqt){
+                    dqt = false;
                 }
                 else{
                     curArg.append(ch);
@@ -35,9 +33,12 @@ public class Main {
                     backsl = true;
                     continue;
                 }
-                
-                if(ch == '\'' || ch == '"'){
+
+                if (ch == '\'') {
                     qt = true;
+                } 
+                else if (ch == '"') {
+                    dqt = true;
                 }
                 else if(ch == ' '){
                     if (curArg.length() == 0) {
