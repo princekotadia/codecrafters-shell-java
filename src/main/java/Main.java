@@ -10,10 +10,7 @@ public class Main {
         boolean qt = false;
         boolean backsl = false;
         for (char ch : command.toCharArray()) {
-            if (ch == '\\' && !backsl){
-                backsl = true;
-                continue;
-            }
+            
 
             if(backsl){
                 curArg.append(ch);
@@ -34,6 +31,11 @@ public class Main {
                 }
             }
             else{
+                if (ch == '\\' && !backsl) {
+                    backsl = true;
+                    continue;
+                }
+                
                 if(ch == '\'' || ch == '"'){
                     qt = true;
                 }
