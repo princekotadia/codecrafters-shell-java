@@ -10,7 +10,11 @@ public class Main {
         boolean qt = false;
         for (char ch : command.toCharArray()) {
             if(qt){
-                if(ch == '\''){
+                if(ch == '"'){
+                    qt = false;
+                    continue;
+                }
+                else if(ch == '\''){
                     qt = false;
                 }
                 else{
@@ -18,7 +22,7 @@ public class Main {
                 }
             }
             else{
-                if(ch == '\''){
+                if(ch == '\'' || ch == '"'){
                     qt = true;
                 }
                 else if(ch == ' '){
