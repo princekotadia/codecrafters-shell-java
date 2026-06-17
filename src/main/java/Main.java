@@ -62,12 +62,19 @@ public class Main {
 
             else if(command.startsWith("cd")){
                 String cmd = command.substring(3);
-                File file = new File(cmd);
+                File file;
+                if(cmd.startsWith(".")){
+                    file = new File(curWorkDirec, cmd);
+                }
+                else{
+                    file = new File(cmd);
+                }
                 if(!file.isDirectory()){
                     System.out.println("cd: "+cmd+": No such file or directory");
                     continue;
                 }
-                curWorkDirec = cmd;
+                curWorkDirec = file.getCanonicalPath();
+                
                 continue;
             }
 
