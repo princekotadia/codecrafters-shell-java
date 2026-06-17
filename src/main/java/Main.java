@@ -154,14 +154,15 @@ public class Main {
             }
 
             else {
-                String[] cmds = command.split(" ");
+                ArrayList<String> cmds = parse(command);
                 boolean flag = false;
 
                 for (String dir : dirs) {
-                    File file = new File(dir, cmds[0]);
+                    File file = new File(dir, cmds.get(0));
 
                     if (file.exists() && file.canExecute()) {
                         ProcessBuilder pb = new ProcessBuilder(cmds);
+                        pb.directory(new File(curWorkDirec));
                         pb.inheritIO();
 
                         Process process = pb.start();
