@@ -8,7 +8,19 @@ public class Main {
         StringBuilder curArg = new StringBuilder();
         ArrayList<String> argList = new ArrayList<>();
         boolean qt = false;
+        boolean backsl = false;
         for (char ch : command.toCharArray()) {
+            if (ch == '\\' && !backsl){
+                backsl = true;
+                continue;
+            }
+`
+            if(backsl){
+                curArg.append(ch);
+                backsl = false;
+                continue;
+            }
+
             if(qt){
                 if(ch == '\'' || ch == '"'){
                     if(ch == '\'' && command.contains("\"")){
