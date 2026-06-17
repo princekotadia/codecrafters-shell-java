@@ -5,12 +5,15 @@ public class Main {
     public static void main(String[] args) throws Exception {
         
         Scanner s = new Scanner(System.in);
+        String curWorkDirec = System.getProperty("user.dir");
+
 
         while(true){
             System.out.print("$ ");
             String command = s.nextLine();
             String path = System.getenv("PATH");
             String[] dirs = path.split(":");
+            // File damn = new File(".");
 
             if(command.equals("exit")){
                 System.exit(0);
@@ -52,8 +55,19 @@ public class Main {
             }
 
             else if(command.contains("pwd")){
-                File file = new File(".");
-                System.out.println(file.getCanonicalPath());
+                // File file = new File(".");
+                System.out.println(curWorkDirec);
+                continue;
+            }
+
+            else if(command.startsWith("cd")){
+                String cmd = command.substring(3);
+                File file = new File(cmd);
+                if(!file.isDirectory()){
+                    System.out.println("cd: "+cmd+": No such file or directory");
+                    continue;
+                }
+                curWorkDirec = cmd;
                 continue;
             }
 
