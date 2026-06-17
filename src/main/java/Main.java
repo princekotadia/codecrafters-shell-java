@@ -11,6 +11,11 @@ public class Main {
         boolean dqt = false;
         boolean backsl = false;
         for (char ch : command.toCharArray()) {
+            if (ch == '\\' && !backsl && !qt) {
+                backsl = true;
+                continue;
+            }
+
             if(backsl){
                 curArg.append(ch);
                 backsl = false;
@@ -29,11 +34,6 @@ public class Main {
                 }
             }
             else{
-                if (ch == '\\' && !backsl) {
-                    backsl = true;
-                    continue;
-                }
-
                 if (ch == '\'') {
                     qt = true;
                 } 
