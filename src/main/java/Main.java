@@ -11,6 +11,14 @@ public class Main {
         boolean dqt = false;
         boolean backsl = false;
         for (char ch : command.toCharArray()) {
+            if(ch == '>' && !qt &&!dqt){
+                argList.add(curArg.toString().trim());
+                curArg.setLength(0);
+                String st = command.substring(command.lastIndexOf(ch) + 1);
+                argList.add(st.trim());
+                break;
+            }
+
             if (ch == '\\' && !backsl && !qt) {
                 backsl = true;
                 continue;
@@ -150,6 +158,23 @@ public class Main {
                 }
                 curWorkDirec = file.getCanonicalPath();
 
+                continue;
+            }
+
+            else if(command.contains(">")){
+                ArrayList<String> output = parse(command);
+
+                File file = new File(curWorkDirec, output.get(output.size() - 1));
+                if (!file.exists()) {
+                    file.createNewFile();
+                }
+
+                ProcessBuilder pb = new ProcessBuilder(output);
+                pb.directory(new File(curWorkDirec));
+                pb.redirectOutput(file);
+
+                Process process = pb.start();
+                process.waitFor();
                 continue;
             }
 
