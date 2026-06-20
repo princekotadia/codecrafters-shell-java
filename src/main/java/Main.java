@@ -107,6 +107,10 @@ public class Main {
                     redirectIndex = i;
                     redirectType = "err";
                     break;
+                } else if (token.equals("2>>")) {
+                    redirectIndex = i;
+                    redirectType = "err-append";
+                    break;
                 }
             }
 
@@ -207,6 +211,10 @@ public class Main {
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             } else if ("err".equals(redirectType)) {
                                 pb.redirectError(file);
+                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            } else if ("err-append".equals(redirectType)) {
+                                // Append stderr, inherit stdout
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(file));
                                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             }
                         } else {
