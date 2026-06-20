@@ -231,23 +231,11 @@ public class Main {
                 ArrayList<String> leftArgs = new ArrayList<>(parsedArgs.subList(0, pipeIndex));
                 ArrayList<String> rightArgs = new ArrayList<>(parsedArgs.subList(pipeIndex + 1, parsedArgs.size()));
 
-                for (String dir : dirs) {
-                    if (new File(dir, leftArgs.get(0)).exists()) {
-                        leftArgs.set(0, new File(dir, leftArgs.get(0)).getAbsolutePath());
-                        break;
-                    }
-                }
-                for (String dir : dirs) {
-                    if (new File(dir, rightArgs.get(0)).exists()) {
-                        rightArgs.set(0, new File(dir, rightArgs.get(0)).getAbsolutePath());
-                        break;
-                    }
-                }
-
                 try {
                     ProcessBuilder pb1 = new ProcessBuilder(leftArgs).directory(new File(curWorkDirec));
                     ProcessBuilder pb2 = new ProcessBuilder(rightArgs).directory(new File(curWorkDirec));
 
+                    pb1.redirectInput(ProcessBuilder.Redirect.INHERIT);
                     pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
 
                     if (redirectFile != null) {
@@ -265,7 +253,8 @@ public class Main {
                             pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
                     } else {
-                        pb2.inheritIO();
+                        pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
 
                     ArrayList<ProcessBuilder> builders = new ArrayList<>();
