@@ -4,6 +4,21 @@ import java.io.File;
 
 public class Main {
 
+    static class Job {
+        int id;
+        Process process;
+        String command;
+
+        public Job(int id, Process process, String command) {
+            this.id = id;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
+    // ADD THIS: List to keep track of active background jobs
+    static ArrayList<Job> backgroundJobs = new ArrayList<>();
+
     public static ArrayList<String> parse(String command) {
         ArrayList<String> argList = new ArrayList<>();
         StringBuilder curArg = new StringBuilder();
@@ -212,7 +227,11 @@ public class Main {
                 }
                 System.out.println();
             } else if (cmd.equals("jobs")) {
-                // Empty implementation for now - just skips to the next prompt
+                for (Job job : backgroundJobs) {
+                    if (job.process.isAlive()) {
+                        System.out.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                    }
+                }
             } else {
                 boolean flag = false;
                 for (String dir : dirs) {
@@ -243,6 +262,7 @@ public class Main {
                         Process process = pb.start();
                         if (runInBackground) {
                             System.out.println("[" + jobNumber + "] " + process.pid());
+                            backgroundJobs.add(new Job(jobNumber, process, command));
                             jobNumber++;
                         } else {
                             process.waitFor();
