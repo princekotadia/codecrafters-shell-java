@@ -16,7 +16,7 @@ public class Main {
         }
     }
 
-    // ADD THIS: List to keep track of active background jobs
+    
     static ArrayList<Job> backgroundJobs = new ArrayList<>();
 
     public static ArrayList<String> parse(String command) {
@@ -95,6 +95,47 @@ public class Main {
         return argList;
     }
 
+    public static void checkAndReapJobs(boolean printRunning) {
+        Job plusJob = null;
+        Job minusJob = null;
+
+        for (int i = backgroundJobs.size() - 1; i >= 0; i--) {
+            Job j = backgroundJobs.get(i);
+            if (plusJob == null) {
+                plusJob = j;
+            } else if (minusJob == null) {
+                minusJob = j;
+                break;
+            }
+        }
+
+        ArrayList<Job> keptJobs = new ArrayList<>();
+
+        for (Job job : backgroundJobs) {
+            char marker = ' ';
+            if (job == plusJob) {
+                marker = '+';
+            } else if (job == minusJob) {
+                marker = '-';
+            }
+
+            if (job.process.isAlive()) {
+                if (printRunning) {
+                    System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
+                }
+                keptJobs.add(job);
+            } else {
+                
+                String displayCmd = job.command.trim();
+                if (displayCmd.endsWith("&")) {
+                    displayCmd = displayCmd.substring(0, displayCmd.length() - 1).trim();
+                }
+                System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", displayCmd);
+            }
+        }
+
+        backgroundJobs = keptJobs;
+    }
     public static void main(String[] args) throws Exception {
 
         Scanner s = new Scanner(System.in);
@@ -102,6 +143,8 @@ public class Main {
         int jobNumber = 1;
 
         while (true) {
+            checkAndReapJobs(false);
+
             System.out.print("$ ");
             String command = s.nextLine();
             if (command.trim().isEmpty())
@@ -111,7 +154,7 @@ public class Main {
             if (parsedArgs.isEmpty())
                 continue;
 
-            // ADD THIS: Detect background execution and remove the '&' token
+            
             boolean runInBackground = false;
             if (parsedArgs.get(parsedArgs.size() - 1).equals("&")) {
                 runInBackground = true;
@@ -203,7 +246,7 @@ public class Main {
                     continue;
                 String targetCmd = parsedArgs.get(1);
                 boolean found = false;
-                // Update this line to include jobs
+                
                 if (targetCmd.equals("echo") || targetCmd.equals("exit") || targetCmd.equals("type")
                         || targetCmd.equals("pwd") || targetCmd.equals("cd") || targetCmd.equals("jobs")) {
                     System.out.println(targetCmd + " is a shell builtin");
@@ -227,43 +270,7 @@ public class Main {
                 }
                 System.out.println();
             } else if (cmd.equals("jobs")) {
-                Job plusJob = null;
-                Job minusJob = null;
-
-                for (int i = backgroundJobs.size() - 1; i >= 0; i--) {
-                    Job j = backgroundJobs.get(i);
-                    if (plusJob == null) {
-                        plusJob = j;
-                    } else if (minusJob == null) {
-                        minusJob = j;
-                        break;
-                    }
-                }
-
-                ArrayList<Job> keptJobs = new ArrayList<>();
-
-                for (Job job : backgroundJobs) {
-                    char marker = ' ';
-                    if (job == plusJob) {
-                        marker = '+';
-                    } else if (job == minusJob) {
-                        marker = '-';
-                    }
-
-                    if (job.process.isAlive()) {
-                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
-                        keptJobs.add(job);
-                    } else {
-                        String displayCmd = job.command.trim();
-                        if (displayCmd.endsWith("&")) {
-                            displayCmd = displayCmd.substring(0, displayCmd.length() - 1).trim();
-                        }
-
-                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", displayCmd);
-                    }
-                }
-
-                backgroundJobs = keptJobs;
+                checkAndReapJobs(true);
             } else {
                 boolean flag = false;
                 for (String dir : dirs) {
