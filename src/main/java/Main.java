@@ -140,7 +140,6 @@ public class Main {
 
         Scanner s = new Scanner(System.in);
         String curWorkDirec = System.getProperty("user.dir");
-        int jobNumber = 1;
 
         while (true) {
             checkAndReapJobs(false);
@@ -300,9 +299,17 @@ public class Main {
 
                         Process process = pb.start();
                         if (runInBackground) {
-                            System.out.println("[" + jobNumber + "] " + process.pid());
-                            backgroundJobs.add(new Job(jobNumber, process, command));
-                            jobNumber++;
+                            
+                            int newJobId = 1;
+                            for (Job j : backgroundJobs) {
+                                if (j.id >= newJobId) {
+                                    newJobId = j.id + 1;
+                                }
+                            }
+
+                            
+                            System.out.println("[" + newJobId + "] " + process.pid());
+                            backgroundJobs.add(new Job(newJobId, process, command));
                         } else {
                             process.waitFor();
                         }
