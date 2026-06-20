@@ -83,6 +83,12 @@ public class Main {
                         curArg.setLength(0);
                     }
                     argList.add("&");
+                } else if (ch == '|') {
+                    if (curArg.length() > 0) {
+                        argList.add(curArg.toString());
+                        curArg.setLength(0);
+                    }
+                    argList.add("|");
                 } else {
                     curArg.append(ch);
                 }
@@ -192,8 +198,90 @@ public class Main {
                 parsedArgs = new ArrayList<>(parsedArgs.subList(0, redirectIndex));
             }
 
+            String path = System.getenv("PATH");
+            String[] dirs = (path != null) ? path.split(":") : new String[0];
+
             if (parsedArgs.isEmpty())
                 continue;
+
+            
+            int pipeIndex = -1;
+            for (int i = 0; i < parsedArgs.size(); i++) {
+                if (parsedArgs.get(i).equals("|")) {
+                    pipeIndex = i;
+                    break;
+                }
+            }
+
+            if (pipeIndex != -1) {
+                ArrayList<String> leftArgs = new ArrayList<>(parsedArgs.subList(0, pipeIndex));
+                ArrayList<String> rightArgs = new ArrayList<>(parsedArgs.subList(pipeIndex + 1, parsedArgs.size()));
+
+                
+                for (String dir : dirs) {
+                    if (new File(dir, leftArgs.get(0)).exists()) {
+                        leftArgs.set(0, new File(dir, leftArgs.get(0)).getAbsolutePath());
+                        break;
+                    }
+                }
+                for (String dir : dirs) {
+                    if (new File(dir, rightArgs.get(0)).exists()) {
+                        rightArgs.set(0, new File(dir, rightArgs.get(0)).getAbsolutePath());
+                        break;
+                    }
+                }
+
+                try {
+                    ProcessBuilder pb1 = new ProcessBuilder(leftArgs).directory(new File(curWorkDirec));
+                    ProcessBuilder pb2 = new ProcessBuilder(rightArgs).directory(new File(curWorkDirec));
+
+                    
+                    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    
+                    if (redirectFile != null) {
+                        if ("out".equals(redirectType)) {
+                            pb2.redirectOutput(file);
+                            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        } else if ("append".equals(redirectType)) {
+                            pb2.redirectOutput(ProcessBuilder.Redirect.appendTo(file));
+                            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        } else if ("err".equals(redirectType)) {
+                            pb2.redirectError(file);
+                            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        } else if ("err-append".equals(redirectType)) {
+                            pb2.redirectError(ProcessBuilder.Redirect.appendTo(file));
+                            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        }
+                    } else {
+                        pb2.inheritIO();
+                    }
+
+                    ArrayList<ProcessBuilder> builders = new ArrayList<>();
+                    builders.add(pb1);
+                    builders.add(pb2);
+
+                    java.util.List<Process> processes = ProcessBuilder.startPipeline(builders);
+                    Process lastProcess = processes.get(processes.size() - 1);
+
+                    if (runInBackground) {
+                        int newJobId = 1;
+                        for (Job j : backgroundJobs) {
+                            if (j.id >= newJobId)
+                                newJobId = j.id + 1;
+                        }
+                        System.out.println("[" + newJobId + "] " + lastProcess.pid());
+                        backgroundJobs.add(new Job(newJobId, lastProcess, command));
+                    } else {
+                        lastProcess.waitFor();
+                    }
+                } catch (Exception e) {
+                    System.out.println("pipeline execution failed");
+                }
+
+                continue;
+            }
+
             String cmd = parsedArgs.get(0);
 
             File file = null;
@@ -215,8 +303,7 @@ public class Main {
                 }
             }
 
-            String path = System.getenv("PATH");
-            String[] dirs = (path != null) ? path.split(":") : new String[0];
+            
 
             if (cmd.equals("exit")) {
                 System.exit(0);
