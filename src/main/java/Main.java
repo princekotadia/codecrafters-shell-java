@@ -232,30 +232,38 @@ public class Main {
 
                 for (int i = backgroundJobs.size() - 1; i >= 0; i--) {
                     Job j = backgroundJobs.get(i);
-                    if (j.process.isAlive()) {
-                        if (plusJob == null) {
-                            plusJob = j;
-                        } else if (minusJob == null) {
-                            minusJob = j;
-                            break; 
-                        }
+                    if (plusJob == null) {
+                        plusJob = j;
+                    } else if (minusJob == null) {
+                        minusJob = j;
+                        break;
                     }
                 }
 
-                
+                ArrayList<Job> keptJobs = new ArrayList<>();
+
                 for (Job job : backgroundJobs) {
+                    char marker = ' ';
+                    if (job == plusJob) {
+                        marker = '+';
+                    } else if (job == minusJob) {
+                        marker = '-';
+                    }
+
                     if (job.process.isAlive()) {
-                        char marker = ' '; 
-                        if (job == plusJob) {
-                            marker = '+';
-                        } else if (job == minusJob) {
-                            marker = '-';
+                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
+                        keptJobs.add(job);
+                    } else {
+                        String displayCmd = job.command.trim();
+                        if (displayCmd.endsWith("&")) {
+                            displayCmd = displayCmd.substring(0, displayCmd.length() - 1).trim();
                         }
 
-                        
-                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
+                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", displayCmd);
                     }
                 }
+
+                backgroundJobs = keptJobs;
             } else {
                 boolean flag = false;
                 for (String dir : dirs) {
