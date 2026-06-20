@@ -18,6 +18,69 @@ public class Main {
 
     static ArrayList<Job> backgroundJobs = new ArrayList<>();
 
+    public static boolean isBuiltin(String cmd) {
+        return cmd.equals("exit") || cmd.equals("cd") || cmd.equals("pwd") ||
+                cmd.equals("type") || cmd.equals("echo") || cmd.equals("jobs");
+    }
+
+    public static String executeBuiltin(ArrayList<String> parsedArgs, String curWorkDirec, String[] dirs) {
+        String cmd = parsedArgs.get(0);
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        java.io.PrintStream ps = new java.io.PrintStream(baos);
+
+        if (cmd.equals("exit")) {
+            System.exit(0);
+        } else if (cmd.equals("cd")) {
+            if (parsedArgs.size() < 2)
+                return "";
+            String dirArg = parsedArgs.get(1);
+            File dirFile = new File(dirArg);
+            if (!dirArg.startsWith("~") && !dirFile.isAbsolute()) {
+                dirFile = new File(curWorkDirec, dirArg);
+            }
+            if (!dirFile.isDirectory()) {
+                ps.println("cd: " + dirArg + ": No such file or directory");
+            }
+        } else if (cmd.equals("pwd")) {
+            ps.println(curWorkDirec);
+        } else if (cmd.equals("type")) {
+            if (parsedArgs.size() < 2)
+                return "";
+            String targetCmd = parsedArgs.get(1);
+            boolean found = false;
+            if (targetCmd.equals("echo") || targetCmd.equals("exit") || targetCmd.equals("type")
+                    || targetCmd.equals("pwd") || targetCmd.equals("cd") || targetCmd.equals("jobs")) {
+                ps.println(targetCmd + " is a shell builtin");
+                found = true;
+            } else {
+                for (String dir : dirs) {
+                    File execFile = new File(dir, targetCmd);
+                    if (execFile.exists() && execFile.canExecute()) {
+                        ps.println(targetCmd + " is " + execFile.getAbsolutePath());
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found) {
+                ps.println(targetCmd + ": not found");
+            }
+        } else if (cmd.equals("echo")) {
+            for (int i = 1; i < parsedArgs.size(); i++) {
+                ps.print(parsedArgs.get(i) + (i == parsedArgs.size() - 1 ? "" : " "));
+            }
+            ps.println();
+        } else if (cmd.equals("jobs")) {
+            java.io.PrintStream originalOut = System.out;
+            System.setOut(ps);
+            checkAndReapJobs(true);
+            System.setOut(originalOut);
+        }
+
+        ps.flush();
+        return baos.toString();
+    }
+
     public static ArrayList<String> parse(String command) {
         ArrayList<String> argList = new ArrayList<>();
         StringBuilder curArg = new StringBuilder();
@@ -231,52 +294,139 @@ public class Main {
                 ArrayList<String> leftArgs = new ArrayList<>(parsedArgs.subList(0, pipeIndex));
                 ArrayList<String> rightArgs = new ArrayList<>(parsedArgs.subList(pipeIndex + 1, parsedArgs.size()));
 
-                try {
-                    ProcessBuilder pb1 = new ProcessBuilder(leftArgs).directory(new File(curWorkDirec));
-                    ProcessBuilder pb2 = new ProcessBuilder(rightArgs).directory(new File(curWorkDirec));
+                String leftCmd = leftArgs.isEmpty() ? "" : leftArgs.get(0);
+                String rightCmd = rightArgs.isEmpty() ? "" : rightArgs.get(0);
 
-                    pb1.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+                boolean leftIsBuiltin = isBuiltin(leftCmd);
+                boolean rightIsBuiltin = isBuiltin(rightCmd);
 
-                    if (redirectFile != null) {
-                        if ("out".equals(redirectType)) {
-                            pb2.redirectOutput(file);
-                            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        } else if ("append".equals(redirectType)) {
-                            pb2.redirectOutput(ProcessBuilder.Redirect.appendTo(file));
-                            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        } else if ("err".equals(redirectType)) {
-                            pb2.redirectError(file);
-                            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                        } else if ("err-append".equals(redirectType)) {
-                            pb2.redirectError(ProcessBuilder.Redirect.appendTo(file));
-                            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                        }
+                if (leftIsBuiltin && rightIsBuiltin) {
+                    String leftOut = executeBuiltin(leftArgs, curWorkDirec, dirs);
+                    String rightOut = executeBuiltin(rightArgs, curWorkDirec, dirs);
+                    if (redirectFile != null && ("out".equals(redirectType) || "append".equals(redirectType))) {
+                        java.io.FileOutputStream fos = new java.io.FileOutputStream(file,
+                                "append".equals(redirectType));
+                        fos.write(rightOut.getBytes());
+                        fos.close();
                     } else {
-                        pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                        pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        System.out.print(rightOut);
                     }
-
-                    ArrayList<ProcessBuilder> builders = new ArrayList<>();
-                    builders.add(pb1);
-                    builders.add(pb2);
-
-                    java.util.List<Process> processes = ProcessBuilder.startPipeline(builders);
-                    Process lastProcess = processes.get(processes.size() - 1);
-
-                    if (runInBackground) {
-                        int newJobId = 1;
-                        for (Job j : backgroundJobs) {
-                            if (j.id >= newJobId)
-                                newJobId = j.id + 1;
+                } else if (leftIsBuiltin) {
+                    String leftOut = executeBuiltin(leftArgs, curWorkDirec, dirs);
+                    try {
+                        ProcessBuilder pb2 = new ProcessBuilder(rightArgs).directory(new File(curWorkDirec));
+                        if (redirectFile != null) {
+                            if ("out".equals(redirectType)) {
+                                pb2.redirectOutput(file);
+                                pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            } else if ("append".equals(redirectType)) {
+                                pb2.redirectOutput(ProcessBuilder.Redirect.appendTo(file));
+                                pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            } else if ("err".equals(redirectType)) {
+                                pb2.redirectError(file);
+                                pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            } else if ("err-append".equals(redirectType)) {
+                                pb2.redirectError(ProcessBuilder.Redirect.appendTo(file));
+                                pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+                        } else {
+                            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
-                        System.out.println("[" + newJobId + "] " + lastProcess.pid());
-                        backgroundJobs.add(new Job(newJobId, lastProcess, command));
-                    } else {
-                        lastProcess.waitFor();
+
+                        Process rightProcess = pb2.start();
+                        java.io.OutputStream os = rightProcess.getOutputStream();
+                        os.write(leftOut.getBytes());
+                        os.flush();
+                        os.close();
+
+                        if (runInBackground) {
+                            int newJobId = 1;
+                            for (Job j : backgroundJobs) {
+                                if (j.id >= newJobId)
+                                    newJobId = j.id + 1;
+                            }
+                            System.out.println("[" + newJobId + "] " + rightProcess.pid());
+                            backgroundJobs.add(new Job(newJobId, rightProcess, command));
+                        } else {
+                            rightProcess.waitFor();
+                        }
+                    } catch (Exception e) {
+                        System.out.println("pipeline execution failed");
                     }
-                } catch (Exception e) {
-                    System.out.println("pipeline execution failed");
+                } else if (rightIsBuiltin) {
+                    try {
+                        ProcessBuilder pb1 = new ProcessBuilder(leftArgs).directory(new File(curWorkDirec));
+                        pb1.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                        Process leftProcess = pb1.start();
+                        java.io.InputStream is = leftProcess.getInputStream();
+                        byte[] buffer = new byte[1024];
+                        while (is.read(buffer) != -1) {
+                        }
+                        leftProcess.waitFor();
+
+                        String rightOut = executeBuiltin(rightArgs, curWorkDirec, dirs);
+                        if (redirectFile != null && ("out".equals(redirectType) || "append".equals(redirectType))) {
+                            java.io.FileOutputStream fos = new java.io.FileOutputStream(file,
+                                    "append".equals(redirectType));
+                            fos.write(rightOut.getBytes());
+                            fos.close();
+                        } else {
+                            System.out.print(rightOut);
+                        }
+                    } catch (Exception e) {
+                        System.out.println("pipeline execution failed");
+                    }
+                } else {
+                    try {
+                        ProcessBuilder pb1 = new ProcessBuilder(leftArgs).directory(new File(curWorkDirec));
+                        ProcessBuilder pb2 = new ProcessBuilder(rightArgs).directory(new File(curWorkDirec));
+
+                        pb1.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                        if (redirectFile != null) {
+                            if ("out".equals(redirectType)) {
+                                pb2.redirectOutput(file);
+                                pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            } else if ("append".equals(redirectType)) {
+                                pb2.redirectOutput(ProcessBuilder.Redirect.appendTo(file));
+                                pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            } else if ("err".equals(redirectType)) {
+                                pb2.redirectError(file);
+                                pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            } else if ("err-append".equals(redirectType)) {
+                                pb2.redirectError(ProcessBuilder.Redirect.appendTo(file));
+                                pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+                        } else {
+                            pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        }
+
+                        ArrayList<ProcessBuilder> builders = new ArrayList<>();
+                        builders.add(pb1);
+                        builders.add(pb2);
+
+                        java.util.List<Process> processes = ProcessBuilder.startPipeline(builders);
+                        Process lastProcess = processes.get(processes.size() - 1);
+
+                        if (runInBackground) {
+                            int newJobId = 1;
+                            for (Job j : backgroundJobs) {
+                                if (j.id >= newJobId)
+                                    newJobId = j.id + 1;
+                            }
+                            System.out.println("[" + newJobId + "] " + lastProcess.pid());
+                            backgroundJobs.add(new Job(newJobId, lastProcess, command));
+                        } else {
+                            lastProcess.waitFor();
+                        }
+                    } catch (Exception e) {
+                        System.out.println("pipeline execution failed");
+                    }
                 }
 
                 continue;
