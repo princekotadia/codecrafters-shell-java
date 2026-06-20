@@ -102,7 +102,13 @@ public class Main {
 
             File file = null;
             if (redirectFile != null) {
-                file = new File(curWorkDirec, redirectFile);
+                File tempFile = new File(redirectFile);
+                if (tempFile.isAbsolute()) {
+                    file = tempFile;
+                } else {
+                    file = new File(curWorkDirec, redirectFile);
+                }
+                
                 File parentDir = file.getParentFile();
                 if (parentDir != null && !parentDir.exists()) {
                     parentDir.mkdirs();
@@ -118,7 +124,7 @@ public class Main {
                 if (parsedArgs.size() < 2)
                     continue;
                 String dirArg = parsedArgs.get(1); 
-                File dirFile;
+                File dirFile = new File(dirArg);
                 if (dirArg.startsWith(".")) {
                     dirFile = new File(curWorkDirec, dirArg);
                 } else if (dirArg.startsWith("~")) {
