@@ -227,9 +227,33 @@ public class Main {
                 }
                 System.out.println();
             } else if (cmd.equals("jobs")) {
+                Job plusJob = null;
+                Job minusJob = null;
+
+                for (int i = backgroundJobs.size() - 1; i >= 0; i--) {
+                    Job j = backgroundJobs.get(i);
+                    if (j.process.isAlive()) {
+                        if (plusJob == null) {
+                            plusJob = j;
+                        } else if (minusJob == null) {
+                            minusJob = j;
+                            break; 
+                        }
+                    }
+                }
+
+                
                 for (Job job : backgroundJobs) {
                     if (job.process.isAlive()) {
-                        System.out.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                        char marker = ' '; 
+                        if (job == plusJob) {
+                            marker = '+';
+                        } else if (job == minusJob) {
+                            marker = '-';
+                        }
+
+                        
+                        System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
                     }
                 }
             } else {
