@@ -62,6 +62,12 @@ public class Main {
                         }
                         argList.add(op);
                     } 
+                } else if (ch == '&') {
+                    if (curArg.length() > 0) {
+                        argList.add(curArg.toString());
+                        curArg.setLength(0);
+                    }
+                    argList.add("&");
                 } else {
                     curArg.append(ch);
                 }
@@ -78,6 +84,7 @@ public class Main {
 
         Scanner s = new Scanner(System.in);
         String curWorkDirec = System.getProperty("user.dir");
+        int jobNumber = 1;
 
         while (true) {
             System.out.print("$ ");
@@ -86,6 +93,15 @@ public class Main {
                 continue;
 
             ArrayList<String> parsedArgs = parse(command);
+            if (parsedArgs.isEmpty())
+                continue;
+
+            // ADD THIS: Detect background execution and remove the '&' token
+            boolean runInBackground = false;
+            if (parsedArgs.get(parsedArgs.size() - 1).equals("&")) {
+                runInBackground = true;
+                parsedArgs.remove(parsedArgs.size() - 1);
+            }
             if (parsedArgs.isEmpty())
                 continue;
 
@@ -225,7 +241,12 @@ public class Main {
                         }
 
                         Process process = pb.start();
-                        process.waitFor();
+                        if (runInBackground) {
+                            System.out.println("[" + jobNumber + "] " + process.pid());
+                            jobNumber++;
+                        } else {
+                            process.waitFor();
+                        }
                         flag = true;
                         break;
                     }
