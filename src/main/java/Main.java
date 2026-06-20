@@ -16,7 +16,6 @@ public class Main {
         }
     }
 
-    
     static ArrayList<Job> backgroundJobs = new ArrayList<>();
 
     public static ArrayList<String> parse(String command) {
@@ -59,10 +58,9 @@ public class Main {
                         curArg.setLength(0);
                     }
                 } else if (ch == '>') {
-                    
                     boolean isAppend = (i + 1 < command.length() && command.charAt(i + 1) == '>');
                     if (isAppend) {
-                        i++; 
+                        i++;
                     }
                     String op = isAppend ? ">>" : ">";
 
@@ -76,7 +74,7 @@ public class Main {
                             curArg.setLength(0);
                         }
                         argList.add(op);
-                    } 
+                    }
                 } else if (ch == '&') {
                     if (curArg.length() > 0) {
                         argList.add(curArg.toString());
@@ -131,7 +129,6 @@ public class Main {
                 }
                 keptJobs.add(job);
             } else {
-                
                 String displayCmd = job.command.trim();
                 if (displayCmd.endsWith("&")) {
                     displayCmd = displayCmd.substring(0, displayCmd.length() - 1).trim();
@@ -142,8 +139,8 @@ public class Main {
 
         backgroundJobs = keptJobs;
     }
-    public static void main(String[] args) throws Exception {
 
+    public static void main(String[] args) throws Exception {
         Scanner s = new Scanner(System.in);
         String curWorkDirec = System.getProperty("user.dir");
 
@@ -159,7 +156,6 @@ public class Main {
             if (parsedArgs.isEmpty())
                 continue;
 
-            
             boolean runInBackground = false;
             if (parsedArgs.get(parsedArgs.size() - 1).equals("&")) {
                 runInBackground = true;
@@ -170,7 +166,7 @@ public class Main {
 
             String redirectFile = null;
             int redirectIndex = -1;
-            String redirectType = null; 
+            String redirectType = null;
 
             for (int i = 0; i < parsedArgs.size(); i++) {
                 String token = parsedArgs.get(i);
@@ -198,13 +194,31 @@ public class Main {
                 parsedArgs = new ArrayList<>(parsedArgs.subList(0, redirectIndex));
             }
 
-            String path = System.getenv("PATH");
-            String[] dirs = (path != null) ? path.split(":") : new String[0];
-
             if (parsedArgs.isEmpty())
                 continue;
 
-            
+            File file = null;
+            if (redirectFile != null) {
+                File tempFile = new File(redirectFile);
+                if (tempFile.isAbsolute()) {
+                    file = tempFile;
+                } else {
+                    file = new File(curWorkDirec, redirectFile);
+                }
+
+                File parentDir = file.getParentFile();
+                if (parentDir != null && !parentDir.exists()) {
+                    parentDir.mkdirs();
+                }
+
+                if (!file.exists()) {
+                    file.createNewFile();
+                }
+            }
+
+            String path = System.getenv("PATH");
+            String[] dirs = (path != null) ? path.split(":") : new String[0];
+
             int pipeIndex = -1;
             for (int i = 0; i < parsedArgs.size(); i++) {
                 if (parsedArgs.get(i).equals("|")) {
@@ -217,7 +231,6 @@ public class Main {
                 ArrayList<String> leftArgs = new ArrayList<>(parsedArgs.subList(0, pipeIndex));
                 ArrayList<String> rightArgs = new ArrayList<>(parsedArgs.subList(pipeIndex + 1, parsedArgs.size()));
 
-                
                 for (String dir : dirs) {
                     if (new File(dir, leftArgs.get(0)).exists()) {
                         leftArgs.set(0, new File(dir, leftArgs.get(0)).getAbsolutePath());
@@ -235,10 +248,8 @@ public class Main {
                     ProcessBuilder pb1 = new ProcessBuilder(leftArgs).directory(new File(curWorkDirec));
                     ProcessBuilder pb2 = new ProcessBuilder(rightArgs).directory(new File(curWorkDirec));
 
-                    
                     pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
 
-                    
                     if (redirectFile != null) {
                         if ("out".equals(redirectType)) {
                             pb2.redirectOutput(file);
@@ -284,27 +295,6 @@ public class Main {
 
             String cmd = parsedArgs.get(0);
 
-            File file = null;
-            if (redirectFile != null) {
-                File tempFile = new File(redirectFile);
-                if (tempFile.isAbsolute()) {
-                    file = tempFile;
-                } else {
-                    file = new File(curWorkDirec, redirectFile);
-                }
-
-                File parentDir = file.getParentFile();
-                if (parentDir != null && !parentDir.exists()) {
-                    parentDir.mkdirs();
-                }
-
-                if (!file.exists()) {
-                    file.createNewFile();
-                }
-            }
-
-            
-
             if (cmd.equals("exit")) {
                 System.exit(0);
             } else if (cmd.equals("cd")) {
@@ -332,7 +322,7 @@ public class Main {
                     continue;
                 String targetCmd = parsedArgs.get(1);
                 boolean found = false;
-                
+
                 if (targetCmd.equals("echo") || targetCmd.equals("exit") || targetCmd.equals("type")
                         || targetCmd.equals("pwd") || targetCmd.equals("cd") || targetCmd.equals("jobs")) {
                     System.out.println(targetCmd + " is a shell builtin");
@@ -376,7 +366,6 @@ public class Main {
                                 pb.redirectError(file);
                                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             } else if ("err-append".equals(redirectType)) {
-                                // Append stderr, inherit stdout
                                 pb.redirectError(ProcessBuilder.Redirect.appendTo(file));
                                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             }
@@ -386,15 +375,12 @@ public class Main {
 
                         Process process = pb.start();
                         if (runInBackground) {
-                            
                             int newJobId = 1;
                             for (Job j : backgroundJobs) {
                                 if (j.id >= newJobId) {
                                     newJobId = j.id + 1;
                                 }
                             }
-
-                            
                             System.out.println("[" + newJobId + "] " + process.pid());
                             backgroundJobs.add(new Job(newJobId, process, command));
                         } else {
