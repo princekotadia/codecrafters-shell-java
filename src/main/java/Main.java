@@ -172,8 +172,9 @@ public class Main {
                     continue;
                 String targetCmd = parsedArgs.get(1);
                 boolean found = false;
+                // Update this line to include jobs
                 if (targetCmd.equals("echo") || targetCmd.equals("exit") || targetCmd.equals("type")
-                        || targetCmd.equals("pwd") || targetCmd.equals("cd")) {
+                        || targetCmd.equals("pwd") || targetCmd.equals("cd") || targetCmd.equals("jobs")) {
                     System.out.println(targetCmd + " is a shell builtin");
                     found = true;
                 } else {
@@ -194,6 +195,8 @@ public class Main {
                     System.out.print(parsedArgs.get(i) + (i == parsedArgs.size() - 1 ? "" : " "));
                 }
                 System.out.println();
+            } else if (cmd.equals("jobs")) {
+                // Empty implementation for now - just skips to the next prompt
             } else {
                 boolean flag = false;
                 for (String dir : dirs) {
