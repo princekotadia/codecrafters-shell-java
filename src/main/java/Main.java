@@ -44,18 +44,24 @@ public class Main {
                         curArg.setLength(0);
                     }
                 } else if (ch == '>') {
-                    // Update: Now checking for both "1" (stdout) and "2" (stderr)
+                    
+                    boolean isAppend = (i + 1 < command.length() && command.charAt(i + 1) == '>');
+                    if (isAppend) {
+                        i++; 
+                    }
+                    String op = isAppend ? ">>" : ">";
+
                     String prefix = curArg.toString();
                     if (prefix.equals("1") || prefix.equals("2")) {
-                        argList.add(prefix + ">");
+                        argList.add(prefix + op);
                         curArg.setLength(0);
                     } else {
                         if (curArg.length() > 0) {
                             argList.add(curArg.toString());
                             curArg.setLength(0);
                         }
-                        argList.add(">");
-                    }
+                        argList.add(op);
+                    } 
                 } else {
                     curArg.append(ch);
                 }
@@ -85,14 +91,17 @@ public class Main {
 
             String redirectFile = null;
             int redirectIndex = -1;
-            String redirectType = null; // Used to track "out" vs "err"
+            String redirectType = null; 
 
-            // 1. Detect >, 1>, or 2>
             for (int i = 0; i < parsedArgs.size(); i++) {
                 String token = parsedArgs.get(i);
                 if (token.equals(">") || token.equals("1>")) {
                     redirectIndex = i;
                     redirectType = "out";
+                    break;
+                } else if (token.equals(">>") || token.equals("1>>")) {
+                    redirectIndex = i;
+                    redirectType = "append";
                     break;
                 } else if (token.equals("2>")) {
                     redirectIndex = i;
@@ -101,7 +110,6 @@ public class Main {
                 }
             }
 
-            // 2. Extract path & trim the parsed arguments
             if (redirectIndex != -1 && redirectIndex + 1 < parsedArgs.size()) {
                 redirectFile = parsedArgs.get(redirectIndex + 1);
                 parsedArgs = new ArrayList<>(parsedArgs.subList(0, redirectIndex));
@@ -111,7 +119,6 @@ public class Main {
                 continue;
             String cmd = parsedArgs.get(0);
 
-            // 3. Prepare the file (Retained the absolute path fix)
             File file = null;
             if (redirectFile != null) {
                 File tempFile = new File(redirectFile);
@@ -126,8 +133,6 @@ public class Main {
                     parentDir.mkdirs();
                 }
 
-                // Unix creates/truncates the file *before* executing.
-                // This ensures an empty file is made even if there are no errors!
                 if (!file.exists()) {
                     file.createNewFile();
                 }
@@ -136,7 +141,6 @@ public class Main {
             String path = System.getenv("PATH");
             String[] dirs = (path != null) ? path.split(":") : new String[0];
 
-            // 4. Command Execution Routing
             if (cmd.equals("exit")) {
                 System.exit(0);
             } else if (cmd.equals("cd")) {
@@ -187,7 +191,6 @@ public class Main {
                 }
                 System.out.println();
             } else {
-                // External Commands (cat, ls) AND Redirected built-ins (echo)
                 boolean flag = false;
                 for (String dir : dirs) {
                     File execFile = new File(dir, cmd);
@@ -197,11 +200,12 @@ public class Main {
 
                         if (redirectFile != null) {
                             if ("out".equals(redirectType)) {
-                                // Redirect stdout, inherit stderr to terminal
                                 pb.redirectOutput(file);
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            } else if ("append".equals(redirectType)) {
+                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(file));
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             } else if ("err".equals(redirectType)) {
-                                // Redirect stderr, inherit stdout to terminal
                                 pb.redirectError(file);
                                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                             }
