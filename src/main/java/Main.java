@@ -44,8 +44,10 @@ public class Main {
                         curArg.setLength(0);
                     }
                 } else if (ch == '>') {
-                    if (curArg.toString().equals("1")) {
-                        argList.add("1>");
+                    // Update: Now checking for both "1" (stdout) and "2" (stderr)
+                    String prefix = curArg.toString();
+                    if (prefix.equals("1") || prefix.equals("2")) {
+                        argList.add(prefix + ">");
                         curArg.setLength(0);
                     } else {
                         if (curArg.length() > 0) {
@@ -83,14 +85,23 @@ public class Main {
 
             String redirectFile = null;
             int redirectIndex = -1;
+            String redirectType = null; // Used to track "out" vs "err"
 
+            // 1. Detect >, 1>, or 2>
             for (int i = 0; i < parsedArgs.size(); i++) {
-                if (parsedArgs.get(i).equals(">") || parsedArgs.get(i).equals("1>")) {
+                String token = parsedArgs.get(i);
+                if (token.equals(">") || token.equals("1>")) {
                     redirectIndex = i;
+                    redirectType = "out";
+                    break;
+                } else if (token.equals("2>")) {
+                    redirectIndex = i;
+                    redirectType = "err";
                     break;
                 }
             }
 
+            // 2. Extract path & trim the parsed arguments
             if (redirectIndex != -1 && redirectIndex + 1 < parsedArgs.size()) {
                 redirectFile = parsedArgs.get(redirectIndex + 1);
                 parsedArgs = new ArrayList<>(parsedArgs.subList(0, redirectIndex));
@@ -100,6 +111,7 @@ public class Main {
                 continue;
             String cmd = parsedArgs.get(0);
 
+            // 3. Prepare the file (Retained the absolute path fix)
             File file = null;
             if (redirectFile != null) {
                 File tempFile = new File(redirectFile);
@@ -108,31 +120,38 @@ public class Main {
                 } else {
                     file = new File(curWorkDirec, redirectFile);
                 }
-                
+
                 File parentDir = file.getParentFile();
                 if (parentDir != null && !parentDir.exists()) {
                     parentDir.mkdirs();
+                }
+
+                // Unix creates/truncates the file *before* executing.
+                // This ensures an empty file is made even if there are no errors!
+                if (!file.exists()) {
+                    file.createNewFile();
                 }
             }
 
             String path = System.getenv("PATH");
             String[] dirs = (path != null) ? path.split(":") : new String[0];
 
+            // 4. Command Execution Routing
             if (cmd.equals("exit")) {
                 System.exit(0);
             } else if (cmd.equals("cd")) {
                 if (parsedArgs.size() < 2)
                     continue;
-                String dirArg = parsedArgs.get(1); 
+                String dirArg = parsedArgs.get(1);
                 File dirFile = new File(dirArg);
-                if (dirArg.startsWith(".")) {
-                    dirFile = new File(curWorkDirec, dirArg);
-                } else if (dirArg.startsWith("~")) {
+
+                if (dirArg.startsWith("~")) {
                     curWorkDirec = System.getenv("HOME");
                     continue;
-                } else {
-                    dirFile = new File(dirArg);
+                } else if (!dirFile.isAbsolute()) {
+                    dirFile = new File(curWorkDirec, dirArg);
                 }
+
                 if (!dirFile.isDirectory()) {
                     System.out.println("cd: " + dirArg + ": No such file or directory");
                 } else {
@@ -168,6 +187,7 @@ public class Main {
                 }
                 System.out.println();
             } else {
+                // External Commands (cat, ls) AND Redirected built-ins (echo)
                 boolean flag = false;
                 for (String dir : dirs) {
                     File execFile = new File(dir, cmd);
@@ -176,8 +196,15 @@ public class Main {
                         pb.directory(new File(curWorkDirec));
 
                         if (redirectFile != null) {
-                            pb.redirectOutput(file);
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            if ("out".equals(redirectType)) {
+                                // Redirect stdout, inherit stderr to terminal
+                                pb.redirectOutput(file);
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            } else if ("err".equals(redirectType)) {
+                                // Redirect stderr, inherit stdout to terminal
+                                pb.redirectError(file);
+                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
                         } else {
                             pb.inheritIO();
                         }
